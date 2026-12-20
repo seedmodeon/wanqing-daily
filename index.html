@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wanqing.daily</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;background:#fafafa;color:#111}
+.wrap{max-width:520px;margin:0 auto;background:#fff;min-height:100vh}
+header{padding:16px;border-bottom:1px solid #eee;display:flex;gap:16px;align-items:center}
+.avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #e1306c}
+h1{font-size:20px;margin:0}.bio{color:#444;font-size:14px;margin-top:4px;line-height:1.5}
+.stats{display:flex;gap:18px;font-size:14px;margin-top:8px}.stats b{display:block;font-size:16px}
+.post{border-bottom:1px solid #eee;padding-bottom:14px}
+.phead{display:flex;align-items:center;gap:10px;padding:10px 12px}.phead img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.phead .name{font-weight:700;font-size:14px}.phead .loc{font-size:12px;color:#666}
+.carousel{position:relative;overflow:hidden;background:#000}
+.track{display:flex;transition:transform .3s}.track img{width:100%;aspect-ratio:9/13;object-fit:cover;flex:0 0 100%}
+.counter{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:12px;padding:2px 9px;font-size:12px}
+.dots{text-align:center;padding:6px}.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ccc;margin:0 3px}.dots span.on{background:#0095f6}
+.actions{display:flex;gap:16px;padding:4px 12px;align-items:center}
+.actions button{background:none;border:0;font-size:24px;cursor:pointer;padding:2px;line-height:1}
+.actions .liked{color:#ff3040}
+.likes{font-weight:700;font-size:14px;padding:2px 12px}
+.caption{font-size:14px;padding:2px 12px;line-height:1.55}.caption b{margin-right:6px}
+.comments{font-size:14px;padding:2px 12px;color:#222;line-height:1.6}.comments b{margin-right:6px}
+.time{font-size:11px;color:#888;padding:4px 12px;text-transform:uppercase}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:9}
+.sheet.open{display:flex}.sheetbox{background:#fff;border-radius:16px;padding:16px;max-width:92vw;max-height:92vh;overflow:auto;text-align:center}
+.sheetbox img{max-width:320px;width:100%;border-radius:8px}
+.sheetbox button{display:block;width:100%;margin:8px 0;padding:11px;border:0;border-radius:10px;background:#0095f6;color:#fff;font-size:15px;cursor:pointer}
+.sheetbox button.alt{background:#efefef;color:#111}
+#notice{font-size:13px;color:#555;min-height:18px}
+</style></head><body><div class="wrap">
+<header><img class="avatar" id="avatar" alt="wanqing.daily">
+<div><h1>wanqing.daily</h1><div class="bio">灣仔咖啡店店員 ☕<br>返工、屋企、放假，隨手自拍 📸</div>
+<div class="stats"><span><b id="postcount">–</b>帖文</span><span><b>12.8萬</b>粉絲</span><span><b>128</b>追蹤中</span></div></div></header>
+<main id="feed">載入中…</main></div>
+<div class="sheet" id="sheet"><div class="sheetbox">
+<img id="shareimg" alt="分享圖預覽"><div id="notice"></div>
+<button id="btn-share">分享圖片</button>
+<button id="btn-copy" class="alt">複製圖片</button>
+<button id="btn-save" class="alt">儲存圖片</button>
+<button id="btn-close" class="alt">閂閉分享</button>
+</div></div>
+<script>
+const fmt=n=>n.toLocaleString('en-US');
+const liked=JSON.parse(localStorage.getItem('wq-liked')||'{}');
+let shareBlob=null;
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function timeStr(iso){const d=new Date(iso);return d.toLocaleString('zh-HK',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true})}
+async function load(){
+ const data=await (await fetch('data.json?'+Date.now())).json();
+ const posts=data.posts;
+ document.getElementById('postcount').textContent=posts.length;
+ if(posts[0])document.getElementById('avatar').src=posts[0].images[0];
+ const feed=document.getElementById('feed');feed.innerHTML='';
+ posts.forEach(p=>{
+  const el=document.createElement('article');el.className='post';let idx=0;
+  const isLiked=!!liked[p.id];
+  el.innerHTML=`
+   <div class="phead"><img src="${p.images[0]}" alt=""><div><div class="name">wanqing.daily</div><div class="loc">${esc(p.location)}</div></div></div>
+   <div class="carousel"><div class="track">${p.images.map(src=>`<img src="${src}" alt="">`).join('')}</div>
+   ${p.images.length>1?`<div class="counter">1/${p.images.length}</div>`:''}</div>
+   ${p.images.length>1?`<div class="dots">${p.images.map((_,i)=>`<span class="${i?'':'on'}"></span>`).join('')}</div>`:''}
+   <div class="actions">
+     <button class="heart ${isLiked?'liked':''}" aria-label="俾心">${isLiked?'♥':'♡'}</button>
+     <button class="cmt" aria-label="留言">💬</button>
+     <button class="share" aria-label="分享">➤</button>
+   </div>
+   <div class="likes">${fmt(p.fakeLikes+(isLiked?1:0))} 個讚好</div>
+   <div class="caption"><b>wanqing.daily</b>${esc(p.caption)}</div>
+   <div class="comments">${p.comments.map(c=>`<div><b>${esc(c.author)}</b>${esc(c.text)}</div>`).join('')}</div>
+   <div class="time">${timeStr(p.createdAt)}</div>`;
+  const track=el.querySelector('.track'),counter=el.querySelector('.counter'),dots=el.querySelectorAll('.dots span');
+  let startX=null;
+  const car=el.querySelector('.carousel');
+  car.addEventListener('touchstart',e=>startX=e.touches[0].clientX,{passive:true});
+  car.addEventListener('touchend',e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;
+    if(dx<-40)idx=Math.min(idx+1,p.images.length-1); if(dx>40)idx=Math.max(idx-1,0); startX=null;show();});
+  car.addEventListener('click',e=>{if(p.images.length<2)return;const r=car.getBoundingClientRect();
+    idx=e.clientX-r.left>r.width/2?Math.min(idx+1,p.images.length-1):Math.max(idx-1,0);show();});
+  function show(){track.style.transform=`translateX(-${idx*100}%)`;
+    if(counter)counter.textContent=`${idx+1}/${p.images.length}`;
+    dots.forEach((d,i)=>d.className=i===idx?'on':'');}
+  const heart=el.querySelector('.heart'),likesEl=el.querySelector('.likes');
+  heart.onclick=()=>{liked[p.id]=!liked[p.id];localStorage.setItem('wq-liked',JSON.stringify(liked));
+    heart.textContent=liked[p.id]?'♥':'♡';heart.classList.toggle('liked',!!liked[p.id]);
+    likesEl.textContent=`${fmt(p.fakeLikes+(liked[p.id]?1:0))} 個讚好`;};
+  el.querySelector('.cmt').onclick=()=>el.querySelector('.comments').scrollIntoView({behavior:'smooth',block:'center'});
+  el.querySelector('.share').onclick=()=>makeShare(p,idx);
+  feed.appendChild(el);
+ });
+}
+function wrapText(ctx,text,x,y,maxW,lh){let line='';for(const ch of text){if(ctx.measureText(line+ch).width>maxW&&line){ctx.fillText(line,x,y);y+=lh;line=ch}else line+=ch}if(line)ctx.fillText(line,x,y);return y+lh}
+async function makeShare(p,idx){
+ const img=new Image();img.src=p.images[idx];await img.decode();
+ const W=900,photoH=Math.round(W*img.naturalHeight/img.naturalWidth);
+ const c=document.createElement('canvas');c.width=W;c.height=120+photoH+230;
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+ x.save();x.beginPath();x.arc(60,60,38,0,7);x.clip();x.drawImage(img,22,22,76,76);x.restore();
+ x.fillStyle='#111';x.font='bold 34px sans-serif';x.fillText('wanqing.daily',120,55);
+ x.fillStyle='#666';x.font='26px sans-serif';
+ x.fillText(`${p.location} · ${timeStr(p.createdAt)}${p.images.length>1?` · 第 ${idx+1}/${p.images.length} 張`:''}`,120,95);
+ x.drawImage(img,0,120,W,photoH);
+ let y=120+photoH+52;x.fillStyle='#111';x.font='bold 30px sans-serif';
+ x.fillText(`♥ ${fmt(p.fakeLikes)} 個讚好`,28,y);y+=48;
+ x.font='30px sans-serif';y=wrapText(x,`wanqing.daily  ${p.caption}`,28,y,W-56,42);
+ x.fillStyle='#888';x.font='24px sans-serif';x.fillText(timeStr(p.createdAt),28,y+6);
+ shareBlob=await new Promise(r=>c.toBlob(r,'image/png'));
+ document.getElementById('shareimg').src=URL.createObjectURL(shareBlob);
+ document.getElementById('notice').textContent='';
+ document.getElementById('sheet').classList.add('open');
+}
+const notice=t=>document.getElementById('notice').textContent=t;
+document.getElementById('btn-close').onclick=()=>document.getElementById('sheet').classList.remove('open');
+document.getElementById('btn-save').onclick=()=>{const a=document.createElement('a');
+ a.href=URL.createObjectURL(shareBlob);a.download='wanqing-post.png';a.click();notice('已儲存圖片');};
+document.getElementById('btn-copy').onclick=async()=>{try{
+ await navigator.clipboard.write([new ClipboardItem({'image/png':shareBlob})]);
+ notice('複製好啦，去貼俾人啦');}catch(e){notice('呢部機唔支援複製圖片，請用儲存圖片');}};
+document.getElementById('btn-share').onclick=async()=>{const f=new File([shareBlob],'wanqing-post.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
+ else notice('呢部機唔支援直接分享，請用複製或者儲存圖片');};
+load().catch(()=>document.getElementById('feed').textContent='載入唔到，請稍後再試');
+</script></body></html>
