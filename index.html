@@ -12,11 +12,9 @@ h1{font-size:20px;margin:0;display:inline-block}
 .rulesbox{text-align:left}.rulesbox h2{font-size:17px;margin:0 0 10px;text-align:center}
 .rulesbox p{font-size:14px;line-height:1.7;color:#333;margin:0 0 8px}.bio{color:#444;font-size:14px;margin-top:4px;line-height:1.5}
 .stats{display:flex;gap:18px;font-size:14px;margin-top:8px}.stats b{display:block;font-size:16px}
-#feed{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-#feed::-webkit-scrollbar{display:none}
-.post{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;border-bottom:1px solid #eee;padding-bottom:14px;min-width:0}
-#postnav{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border-bottom:1px solid #eee;font-size:13px;color:#555}
-#postnav button{border:1px solid #ddd;background:#fff;border-radius:16px;padding:6px 14px;font-size:13px;cursor:pointer;min-height:36px}
+#feed{display:block}
+#feedlabel{font-size:13px;font-weight:700;color:#444;padding:10px 12px;border-bottom:1px solid #eee}
+.post{border-bottom:1px solid #eee;padding-bottom:14px;min-width:0;scroll-margin-top:8px}
 #gridwrap{border-bottom:1px solid #eee;padding:10px 12px 12px}
 #gridlabel{font-size:13px;font-weight:700;color:#444;margin-bottom:8px}
 #grid{display:flex;gap:3px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}
@@ -58,7 +56,8 @@ h1{font-size:20px;margin:0;display:inline-block}
 }
 @media (min-width:700px){
  .wrap{max-width:min(1080px,100vw);box-shadow:0 0 0 1px #eee}
- .post{flex-basis:100%}
+ #feed{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+ #feedlabel{grid-column:1/-1}
 }
 @media (min-width:700px) and (max-height:620px){.slide{height:48dvh}}
 </style></head><body><div class="wrap">
@@ -66,7 +65,7 @@ h1{font-size:20px;margin:0;display:inline-block}
 <div><h1>wanqing.daily</h1><button id="rules-btn" aria-label="出帖規則">!</button><div class="bio">灣仔咖啡店店員 ☕<br>返工、屋企、放假，隨手自拍 📸</div>
 <div class="stats"><span><b id="postcount">–</b>帖文</span><span><b>12.8萬</b>粉絲</span><span><b>128</b>追蹤中</span></div></div></header>
 <section id="gridwrap"><div id="gridlabel">全部帖文</div><div id="grid"></div></section>
-<nav id="postnav"><button id="prevpost">‹ 上一個帖</button><span id="postpos">–</span><button id="nextpost">下一個帖 ›</button></nav>
+<div id="feedlabel"></div>
 <main id="feed">載入中…</main></div>
 <div class="sheet" id="sheet"><div class="sheetbox">
 <img id="shareimg" alt="分享圖預覽"><div id="notice"></div>
@@ -95,12 +94,13 @@ async function load(){
  if(posts[0])document.getElementById('avatar').src=posts[0].images[0];
  const feed=document.getElementById('feed');feed.innerHTML='';
  document.getElementById('gridlabel').textContent=`全部 ${posts.length} 個帖`;
+ document.getElementById('feedlabel').textContent=`共 ${posts.length} 個，向下碌睇`;
  const grid=document.getElementById('grid');grid.innerHTML='';
  posts.forEach(p=>{
   const el=document.createElement('article');el.className='post';el.id='post-'+p.id;let idx=0;
   const thumb=document.createElement('button');thumb.setAttribute('aria-label',p.caption);
   thumb.innerHTML=`<img src="${p.images[0]}" alt="" loading="lazy">${p.images.length>1?'<span class="multi">▦</span>':''}`;
-  thumb.onclick=()=>feed.scrollTo({left:el.offsetLeft,behavior:'smooth'});
+  thumb.onclick=()=>el.scrollIntoView({behavior:'smooth',block:'start'});
   grid.appendChild(thumb);
   const isLiked=!!liked[p.id];
   el.innerHTML=`
@@ -136,12 +136,6 @@ async function load(){
   el.querySelector('.share').onclick=()=>makeShare(p,idx);
   feed.appendChild(el);
  });
- const postEls=[...feed.children];const pos=document.getElementById('postpos');
- function curPost(){return Math.min(postEls.length-1,Math.max(0,Math.round(feed.scrollLeft/feed.clientWidth)))}
- function showPos(){pos.textContent=`第 ${curPost()+1} / ${postEls.length} 個帖`}
- feed.addEventListener('scroll',()=>requestAnimationFrame(showPos),{passive:true});showPos();
- document.getElementById('prevpost').onclick=()=>feed.scrollTo({left:Math.max(0,curPost()-1)*feed.clientWidth,behavior:'smooth'});
- document.getElementById('nextpost').onclick=()=>feed.scrollTo({left:Math.min(postEls.length-1,curPost()+1)*feed.clientWidth,behavior:'smooth'});
 }
 function wrapText(ctx,text,x,y,maxW,lh){let line='';for(const ch of text){if(ctx.measureText(line+ch).width>maxW&&line){ctx.fillText(line,x,y);y+=lh;line=ch}else line+=ch}if(line)ctx.fillText(line,x,y);return y+lh}
 async function makeShare(p,idx){
