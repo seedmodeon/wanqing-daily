@@ -28,6 +28,8 @@ h1{font-size:20px;margin:0;display:inline-block}
 .track{display:flex;align-items:flex-start;transition:transform .3s}
 .slide{position:relative;flex:0 0 100%;height:auto;overflow:hidden}
 .slide .main{width:100%;height:auto;display:block}
+.postvideo{width:100%;height:auto;display:block;background:#000;aspect-ratio:9/16;object-fit:contain}
+#grid .vid{position:absolute;top:5px;left:7px;color:#fff;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .counter{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:12px;padding:2px 9px;font-size:12px}
 .dots{text-align:center;padding:6px}.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ccc;margin:0 3px}.dots span.on{background:#0095f6}
 .actions{display:flex;gap:16px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));align-items:center;position:sticky;bottom:0;background:#fff;z-index:3;border-top:1px solid #f2f2f2}
@@ -96,14 +98,15 @@ async function load(){
  posts.forEach(p=>{
   const el=document.createElement('article');el.className='post';el.id='post-'+p.id;let idx=0;
   const thumb=document.createElement('button');thumb.setAttribute('aria-label',p.caption);
-  thumb.innerHTML=`<img src="${p.images[0]}" alt="" loading="lazy">${p.images.length>1?'<span class="multi">▦</span>':''}`;
+  thumb.innerHTML=`<img src="${p.images[0]}" alt="" loading="lazy">${p.video?'<span class="vid">▶</span>':''}${p.images.length>1?'<span class="multi">▦</span>':''}`;
   thumb.onclick=()=>el.scrollIntoView({behavior:'smooth',block:'start'});
   grid.appendChild(thumb);
   const isLiked=!!liked[p.id];
   el.innerHTML=`
    <div class="phead"><img src="${p.images[0]}" alt=""><div><div class="name">wanqing.daily</div><div class="loc">${esc(p.location)}</div></div></div>
-   <div class="carousel"><div class="track">${p.images.map(src=>`<div class="slide"><img class="main" src="${src}" alt=""></div>`).join('')}</div>
-   ${p.images.length>1?`<div class="counter">1/${p.images.length}</div>`:''}</div>
+   ${p.video?`<video class="postvideo" src="${esc(p.video)}" poster="${p.images[0]}" controls playsinline preload="metadata"></video>`
+   :`<div class="carousel"><div class="track">${p.images.map(src=>`<div class="slide"><img class="main" src="${src}" alt=""></div>`).join('')}</div>
+   ${p.images.length>1?`<div class="counter">1/${p.images.length}</div>`:''}</div>`}
    ${p.images.length>1?`<div class="dots">${p.images.map((_,i)=>`<span class="${i?'':'on'}"></span>`).join('')}</div>`:''}
    <div class="actions">
      <button class="heart ${isLiked?'liked':''}" aria-label="俾心">${isLiked?'♥':'♡'}</button>
@@ -117,11 +120,13 @@ async function load(){
   const track=el.querySelector('.track'),counter=el.querySelector('.counter'),dots=el.querySelectorAll('.dots span');
   let startX=null;
   const car=el.querySelector('.carousel');
+  if(car){
   car.addEventListener('touchstart',e=>startX=e.touches[0].clientX,{passive:true});
   car.addEventListener('touchend',e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;
     if(dx<-40)idx=Math.min(idx+1,p.images.length-1); if(dx>40)idx=Math.max(idx-1,0); startX=null;show();});
   car.addEventListener('click',e=>{if(p.images.length<2)return;const r=car.getBoundingClientRect();
     idx=e.clientX-r.left>r.width/2?Math.min(idx+1,p.images.length-1):Math.max(idx-1,0);show();});
+  }
   function show(){track.style.transform=`translateX(-${idx*100}%)`;
     if(counter)counter.textContent=`${idx+1}/${p.images.length}`;
     dots.forEach((d,i)=>d.className=i===idx?'on':'');}
